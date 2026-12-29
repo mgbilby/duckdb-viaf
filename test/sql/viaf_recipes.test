@@ -1,0 +1,136 @@
+# name: test/sql/viaf_recipes.test
+# description: run all local-fixture recipes from docs/RECIPES.md
+# group: [viaf]
+
+require viaf
+
+# Recipe 2: Validate, normalize, and audit VIAF IDs
+query TITT
+SELECT raw,
+       viaf_valid(raw)     AS valid,
+       viaf_normalize(raw) AS viaf_id,
+       viaf_uri(raw)       AS uri
+FROM (VALUES
+  ('50566653'),
+  ('https://viaf.org/viaf/50566653/'),
+  ('http://www.viaf.org/viaf/50566653/rdf.xml?lang=en#top'),
+  ('viaf:50566653/viaf.jsonld'),
+  ('050566653'),
+  ('not-an-id')
+) t(raw);
+----
+50566653	true	50566653	https://viaf.org/viaf/50566653
+https://viaf.org/viaf/50566653/	true	50566653	https://viaf.org/viaf/50566653
+http://www.viaf.org/viaf/50566653/rdf.xml?lang=en#top	true	50566653	https://viaf.org/viaf/50566653
+viaf:50566653/viaf.jsonld	true	50566653	https://viaf.org/viaf/50566653
+050566653	false	NULL	NULL
+not-an-id	false	NULL	NULL
+
+# Recipe 3: Profile cluster XML dump
+query TIIIII
+SELECT name_type,
+       count(*)                                  AS clusters,
+       count(*) FILTER (WHERE redirect_to IS NOT NULL) AS redirects,
+       sum(source_count)                         AS total_sources,
+       sum(heading_count)                        AS total_headings,
+       sum(work_count)                           AS total_works
+FROM viaf_clusters('test/data/sample_clusters.xml')
+GROUP BY ALL
+ORDER BY clusters DESC, name_type;
+----
+Personal	2	1	5	2	1
+
+# Recipe 4: Multilingual headings and NACO match-key lookup
+query TTTTT
+SELECT viaf_id, heading, languages, scripts, match_key
+FROM viaf_headings('test/data/sample_clusters.xml')
+WHERE match_key = viaf_match_key('Dvorak, Antonin, 1841-1904');
+----
+50566653	Dvořák, Antonín, 1841-1904	eng; cze	Latn	dvorak antonin 1841 1904
+
+# Recipe 4: Duplicate match_key check (none in synthetic sample)
+query I
+SELECT count(*) FROM (
+  SELECT match_key
+  FROM viaf_headings('test/data/sample_clusters.xml')
+  GROUP BY match_key
+  HAVING count(DISTINCT viaf_id) > 1
+);
+----
+0
+
+# Recipe 5: Authority-source coverage
+query TI
+SELECT source_code, count(DISTINCT viaf_id) AS clusters
+FROM viaf_sources('test/data/sample_clusters.xml')
+GROUP BY source_code
+ORDER BY clusters DESC, source_code;
+----
+DNB	1
+ISNI	1
+LC	1
+ORCID	1
+WKP	1
+
+# Recipe 6: Disambiguating homonyms with dates and works
+query TTTTT
+SELECT c.viaf_id, c.birth_date, c.death_date, h.heading, w.title
+FROM viaf_clusters('test/data/sample_clusters.xml') c
+JOIN viaf_headings('test/data/sample_clusters.xml') h
+  ON h.viaf_id = c.viaf_id AND h.scripts = 'Latn'
+LEFT JOIN viaf_works('test/data/sample_clusters.xml') w
+  ON w.viaf_id = c.viaf_id
+ORDER BY c.viaf_id;
+----
+50566653	1841-09-08	1904-05-01	Dvořák, Antonín, 1841-1904	Symphony No. 9
+
+# Recipe 7: Flattening redirect chains
+query TTI
+WITH RECURSIVE chain(old_id, cur_id, depth) AS (
+  SELECT old_viaf_id, new_viaf_id, 1
+  FROM viaf_redirects('test/data/sample_clusters.xml')
+  UNION ALL
+  SELECT c.old_id, r.new_viaf_id, c.depth + 1
+  FROM chain c
+  JOIN viaf_redirects('test/data/sample_clusters.xml') r
+    ON r.old_viaf_id = c.cur_id
+  WHERE c.depth < 16
+)
+SELECT old_id, cur_id AS canonical_viaf_id, depth
+FROM chain
+QUALIFY row_number() OVER (PARTITION BY old_id ORDER BY depth DESC) = 1
+ORDER BY old_id;
+----
+99999999	50566653	1
+
+# Recipe 8: viaf-links.txt TSV counts and max_records
+query TI
+SELECT source_code, count(*) AS links
+FROM viaf_links('test/data/sample_links.txt')
+GROUP BY source_code
+ORDER BY links DESC, source_code;
+----
+DNB	1
+ISNI	1
+LC	1
+ORCID	1
+WIKIPEDIA	1
+WKP	1
+
+query TTTT
+SELECT viaf_id, source_code, local_id, uri
+FROM viaf_links('test/data/sample_links.txt', max_records := 3);
+----
+50566653	LC	n81033190	LC|n81033190
+50566653	DNB	11852836X	DNB|11852836X
+50566653	WKP	Q10912	https://www.wikidata.org/wiki/Q10912
+
+# Recipe 9: Lateral _xml twin
+query ITTT
+SELECT s.doc_id, h.viaf_id, h.heading, h.match_key
+FROM (VALUES
+  (1, '<VIAFCluster><viafID>50566653</viafID><mainHeadings><data><text>Dvořák, Antonín</text></data></mainHeadings></VIAFCluster>')
+) s(doc_id, xml),
+viaf_headings_xml(s.xml) h;
+----
+1	50566653	Dvořák, Antonín	dvorak antonin

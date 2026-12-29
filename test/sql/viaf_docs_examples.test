@@ -1,0 +1,89 @@
+# name: test/sql/viaf_docs_examples.test
+# description: every SQL example from README.md and description.yml run against synthetic fixtures in test/data/
+# group: [viaf]
+#
+# Path substitutions (placeholders -> fixtures):
+#   viaf-clusters-xml.gz -> test/data/sample_clusters.xml
+#   viaf-links.txt.gz    -> test/data/sample_links.txt
+
+require viaf
+
+# ---------------------------------------------------------------- Scalars (README Quick start; hello_world 1)
+
+query I
+SELECT viaf_valid('https://viaf.org/viaf/50566653/');
+----
+true
+
+query T
+SELECT viaf_normalize('https://viaf.org/viaf/50566653/rdf.xml');
+----
+50566653
+
+query T
+SELECT viaf_uri('viaf:50566653');
+----
+https://viaf.org/viaf/50566653
+
+query T
+SELECT viaf_match_key('Dvořák, Antonín, 1841-1904');
+----
+dvorak antonin 1841 1904
+
+# ---------------------------------------------------------------- File readers (hello_world 2-6)
+
+query TTTTIT
+SELECT viaf_id, name_type, birth_date, death_date, source_count, redirect_to
+FROM viaf_clusters('test/data/sample_clusters.xml', max_records := 1000)
+ORDER BY viaf_id;
+----
+50566653	Personal	1841-09-08	1904-05-01	5	NULL
+99999999	Personal	NULL	NULL	0	50566653
+
+query TTTTT
+SELECT viaf_id, heading, languages, scripts, match_key
+FROM viaf_headings('test/data/sample_clusters.xml', max_records := 1000)
+WHERE scripts = 'Latn';
+----
+50566653	Dvořák, Antonín, 1841-1904	eng; cze	Latn	dvorak antonin 1841 1904
+
+query TTT
+SELECT viaf_id, source_code, local_id
+FROM viaf_sources('test/data/sample_clusters.xml', max_records := 1000)
+WHERE source_code IN ('LC', 'WKP', 'ORCID')
+ORDER BY source_code;
+----
+50566653	LC	n81033190
+50566653	ORCID	0000-0002-1825-0097
+50566653	WKP	Q10912
+
+query TTT
+SELECT viaf_id, title, sources
+FROM viaf_works('test/data/sample_clusters.xml', max_records := 1000);
+----
+50566653	Symphony No. 9	LC
+
+query TT
+SELECT old_viaf_id, new_viaf_id
+FROM viaf_redirects('test/data/sample_clusters.xml', max_records := 1000);
+----
+99999999	50566653
+
+query TTTT
+SELECT viaf_id, source_code, local_id, uri
+FROM viaf_links('test/data/sample_links.txt', max_records := 2);
+----
+50566653	LC	n81033190	LC|n81033190
+50566653	DNB	11852836X	DNB|11852836X
+
+# ---------------------------------------------------------------- Lateral _xml twin (hello_world 7)
+
+statement ok
+CREATE TABLE raw_clusters AS
+SELECT 1 AS id, '<VIAFCluster><viafID>50566653</viafID><mainHeadings><data><text>Dvořák, Antonín</text></data></mainHeadings></VIAFCluster>' AS xml;
+
+query ITT
+SELECT r.id, h.heading, h.match_key
+FROM raw_clusters r, viaf_headings_xml(r.xml) h;
+----
+1	Dvořák, Antonín	dvorak antonin

@@ -1,0 +1,24 @@
+# name: test/sql/viaf_links.test
+# description: test viaf_links TSV dump reader and max_records limit
+# group: [viaf]
+
+require viaf
+
+query I
+SELECT count(*) FROM viaf_links('test/data/sample_links.txt');
+----
+6
+
+query TTT
+SELECT viaf_id, source_code, local_id
+FROM viaf_links('test/data/sample_links.txt')
+WHERE source_code IN ('LC', 'ORCID')
+ORDER BY source_code;
+----
+50566653	LC	n81033190
+50566653	ORCID	0000-0002-1825-0097
+
+query I
+SELECT count(*) FROM viaf_links('test/data/sample_links.txt', max_records := 2);
+----
+2

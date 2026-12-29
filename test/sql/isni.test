@@ -1,0 +1,92 @@
+# name: test/sql/isni.test
+# description: test ISNI scalar validators/normalizers, streaming XML readers, and lateral _xml twins
+# group: [viaf]
+
+require viaf
+
+query I
+SELECT isni_valid('0000 0001 2103 2683');
+----
+true
+
+query I
+SELECT isni_valid('https://isni.org/isni/0000000121032683');
+----
+true
+
+query I
+SELECT isni_valid('0000 0001 2103 2684');
+----
+false
+
+query T
+SELECT isni_normalize('https://www.isni.org/isni/0000-0001-2103-2683/');
+----
+0000000121032683
+
+query T
+SELECT isni_uri('isni:0000 0001 2348 0690');
+----
+https://isni.org/isni/0000000123480690
+
+query T
+SELECT isni_normalize('bad');
+----
+NULL
+
+query TTTTTTIII
+SELECT isni, entity_type, status, birth_date, death_date, nationality, name_count, source_count, creation_count
+FROM isni_records('test/data/sample_isni.xml')
+ORDER BY isni;
+----
+0000000121032683	person	assigned	1841	1904	CZ	2	3	1
+0000000123480690	organisation	assigned	NULL	NULL	NULL	1	1	0
+
+query I
+SELECT count(*) FROM isni_records('test/data/sample_isni.xml', max_records := 1);
+----
+1
+
+query TTTIT
+SELECT isni, name, name_type, is_preferred, match_key
+FROM isni_names('test/data/sample_isni.xml')
+WHERE isni = '0000000121032683'
+ORDER BY is_preferred DESC, name;
+----
+0000000121032683	Dvořák, Antonín	person	true	dvorak antonin
+0000000121032683	Dvorak, Anton	person	false	dvorak anton
+
+query TTTT
+SELECT isni, source_code, local_id, uri
+FROM isni_sources('test/data/sample_isni.xml')
+ORDER BY isni, source_code, local_id;
+----
+0000000121032683	LC	n81033190	NULL
+0000000121032683	VIAF	50566653	NULL
+0000000121032683	Wikidata	NULL	https://www.wikidata.org/wiki/Q1192
+0000000123480690	ROR	00pjdza24	NULL
+
+query TTTT
+SELECT isni, title, role, medium
+FROM isni_creations('test/data/sample_isni.xml');
+----
+0000000121032683	Symphony No. 9 in E minor	composer	music
+
+query TT
+SELECT r.isni, r.entity_type
+FROM (VALUES ('<ISNIAssigned><isniUnformatted>0000000123480690</isniUnformatted><ISNIMetadata><identity><organisation><organisationName><mainName>University of California</mainName><nameUse>public</nameUse></organisationName></organisation></identity></ISNIMetadata></ISNIAssigned>')) t(xml),
+isni_records_xml(t.xml) r;
+----
+0000000123480690	organisation
+
+query TT
+SELECT n.isni, n.match_key
+FROM (VALUES ('<ISNIAssigned><isniUnformatted>0000000123480690</isniUnformatted><ISNIMetadata><identity><organisation><organisationName><mainName>University of California</mainName><nameUse>public</nameUse></organisationName></organisation></identity></ISNIMetadata></ISNIAssigned>')) t(xml),
+isni_names_xml(t.xml) n;
+----
+0000000123480690	university of california
+
+query I
+SELECT count(*) FROM isni_records_xml(NULL);
+----
+0

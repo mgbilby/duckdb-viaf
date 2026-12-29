@@ -1,0 +1,38 @@
+# name: test/sql/viaf_clusters.test
+# description: test streaming VIAF cluster, heading, source, work, and redirect readers
+# group: [viaf]
+
+require viaf
+
+query TTTTTTTIIIT
+SELECT * FROM viaf_clusters('test/data/sample_clusters.xml') ORDER BY viaf_id;
+----
+50566653	Personal	1841-09-08	1904-05-01	lived	CZ	cze	5	2	1	NULL
+99999999	Personal	NULL	NULL	NULL	NULL	NULL	0	0	0	50566653
+
+query TTT
+SELECT viaf_id, heading, match_key
+FROM viaf_headings('test/data/sample_clusters.xml')
+WHERE scripts = 'Latn';
+----
+50566653	Dvořák, Antonín, 1841-1904	dvorak antonin 1841 1904
+
+query TTT
+SELECT viaf_id, source_code, local_id
+FROM viaf_sources('test/data/sample_clusters.xml')
+WHERE source_code IN ('LC', 'WKP', 'ORCID')
+ORDER BY source_code;
+----
+50566653	LC	n81033190
+50566653	ORCID	0000-0002-1825-0097
+50566653	WKP	Q10912
+
+query TTT
+SELECT viaf_id, title, sources FROM viaf_works('test/data/sample_clusters.xml');
+----
+50566653	Symphony No. 9	LC
+
+query TT
+SELECT old_viaf_id, new_viaf_id FROM viaf_redirects('test/data/sample_clusters.xml');
+----
+99999999	50566653

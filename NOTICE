@@ -1,0 +1,65 @@
+duckdb-viaf
+Copyright © 2026 Mark G. Bilby. Licensed under the MIT License
+(see LICENSE). https://github.com/mgbilby/duckdb-viaf
+
+Specifications
+--------------
+The parser, identifier rules, and extractors are written from public
+specifications and documented dump layouts only:
+  - Virtual International Authority File (VIAF) cluster XML namespace
+    (`http://viaf.org/viaf/terms#`) and published `viaf-links.txt` TSV layout
+  - ISO 27729 / ISNI (International Standard Name Identifier) identifier rules
+    (ISO/IEC 7064 MOD 11-2 check character) and published ISNI-IA XML record
+    structure
+  - Research Organization Registry (ROR) Schema v2.0/v2.1 and legacy v1.0 JSON
+    layouts, Crockford Base32 alphabet, and ISO/IEC 7064:2003 MOD 97-10 check
+    digits
+  - Public metadata schemas and identifier rules for Crossref JSON, DataCite
+    CC0 JSONL, Semantic Scholar Academic Graph (S2AG) JSONL, OpenAlex works
+    JSONL (`abstract_inverted_index`), OpenCitations Index CSV (`oci`, `omid`),
+    DOI, PMID, arXiv, and ISO 3297 ISSN (MOD 11 check digit)
+  - RFC 8259, JSON (strict zero-dependency parser with nesting-depth cap)
+  - XML 1.0 (Fifth Edition), W3C Recommendation (non-validating pull parser;
+    five predefined entities and numeric character references only; no DTD
+    or custom entity expansion)
+  - RFC 3629, UTF-8 (decoding and Latin diacritic folding for match keys)
+  - Library of Congress NACO normalization principles (match-key design)
+
+No code or bulk dump data was copied from OCLC, VIAF, ISNI-IA, ROR, Crossref,
+DataCite, Allen AI / Semantic Scholar, OurResearch / OpenAlex, OpenCitations,
+or other software. `duckdb-viaf` is an independent open-source project, not
+affiliated with, endorsed by, or sponsored by any of those agencies.
+
+Test data
+---------
+test/data/sample_clusters.xml
+  Hand-written synthetic fixture modelling two `<VIAFCluster>` records (one
+  personal cluster with a leading `<viaf_id>\t` dump prefix, namespace prefix
+  `ns1:`, headings in Latin and Cyrillic scripts, contributing sources, `xLinks`,
+  and a work entry; and one redirect cluster). Covered by this repository's MIT
+  license.
+
+test/data/sample_links.txt
+  Hand-written synthetic fixture modelling OCLC's tab-separated `viaf-links.txt`
+  layout, including comment, URI, bare ID, and malformed/ignored lines. Covered
+  by this repository's MIT license.
+
+test/data/sample_isni.xml
+  Hand-written synthetic fixture modelling ISO 27729 / ISNI-IA XML records
+  (`<searchRetrieveResponse>` wrapping two `<ISNIAssigned>` records: one person
+  with preferred/variant names, a creative work, dates, nationality, VIAF/LC
+  source IDs, and a Wikidata URI; and one organisation with a ROR source ID).
+  Covered by this repository's MIT license.
+
+test/data/sample_ror_v2.json
+  Hand-written synthetic fixture modelling two ROR Schema v2.1 organization
+  records (UC System `00pjdza24` and UC Berkeley `01an7q238`) with names,
+  external IDs (FundRef, GRID, ISNI, Wikidata), relationships, GeoNames
+  locations, and domains. Covered by this repository's MIT license.
+
+test/data/sample_crossref.jsonl, sample_datacite.jsonl, sample_s2ag.jsonl,
+sample_openalex.jsonl, sample_opencitations.csv
+  Hand-written synthetic fixtures modelling Crossref, DataCite CC0, Semantic
+  Scholar S2AG, OpenAlex, and OpenCitations Index records linked by synthetic
+  DOIs, ORCIDs, ROR IDs, PMIDs, arXiv IDs, and ISSNs. Covered by this
+  repository's MIT license.

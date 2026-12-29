@@ -1,0 +1,88 @@
+[
+  {
+    "id": "https://ror.org/00pjdza24",
+    "status": "active",
+    "types": ["education"],
+    "established": 1868,
+    "domains": ["universityofcalifornia.edu"],
+    "names": [
+      {"value": "UC", "types": ["acronym"], "lang": "en"},
+      {"value": "University of California System", "types": ["ror_display", "label"], "lang": "en"},
+      {"value": "Université de Californie", "types": ["label"], "lang": "fr"}
+    ],
+    "links": [
+      {"type": "website", "value": "http://www.universityofcalifornia.edu/"},
+      {"type": "wikipedia", "value": "https://en.wikipedia.org/wiki/University_of_California"}
+    ],
+    "external_ids": [
+      {"type": "fundref", "all": ["100005595", "100009350"], "preferred": "100005595"},
+      {"type": "grid", "all": ["grid.30389.31"], "preferred": "grid.30389.31"},
+      {"type": "isni", "all": ["0000 0001 2348 0690"], "preferred": null}
+    ],
+    "relationships": [
+      {"id": "https://ror.org/01an7q238", "label": "University of California, Berkeley", "type": "child"},
+      {"id": "https://ror.org/02jbv0t02", "label": "Lawrence Berkeley National Laboratory", "type": "related"}
+    ],
+    "locations": [
+      {
+        "geonames_id": 5378538,
+        "geonames_details": {
+          "continent_code": "NA",
+          "continent_name": "North America",
+          "country_code": "US",
+          "country_name": "United States",
+          "country_subdivision_code": "CA",
+          "country_subdivision_name": "California",
+          "lat": 37.802168,
+          "lng": -122.271281,
+          "name": "Oakland"
+        }
+      }
+    ],
+    "admin": {
+      "created": {"date": "2020-04-25", "schema_version": "1.0"},
+      "last_modified": {"date": "2022-10-18", "schema_version": "2.1"}
+    }
+  },
+  {
+    "id": "https://ror.org/01an7q238",
+    "status": "active",
+    "types": ["education", "funder"],
+    "established": 1868,
+    "domains": ["berkeley.edu"],
+    "names": [
+      {"value": "UC Berkeley", "types": ["alias"], "lang": "en"},
+      {"value": "University of California, Berkeley", "types": ["ror_display", "label"], "lang": "en"}
+    ],
+    "links": [
+      {"type": "website", "value": "https://www.berkeley.edu/"}
+    ],
+    "external_ids": [
+      {"type": "isni", "all": ["0000 0001 2181 7878"], "preferred": "0000 0001 2181 7878"},
+      {"type": "wikidata", "all": ["Q168756"], "preferred": "Q168756"}
+    ],
+    "relationships": [
+      {"id": "https://ror.org/00pjdza24", "label": "University of California System", "type": "parent"}
+    ],
+    "locations": [
+      {
+        "geonames_id": 5327684,
+        "geonames_details": {
+          "continent_code": "NA",
+          "continent_name": "North America",
+          "country_code": "US",
+          "country_name": "United States",
+          "country_subdivision_code": "CA",
+          "country_subdivision_name": "California",
+          "lat": 37.871853,
+          "lng": -122.25854,
+          "name": "Berkeley"
+        }
+      }
+    ],
+    "admin": {
+      "created": {"date": "2018-11-14", "schema_version": "1.0"},
+      "last_modified": {"date": "2024-12-10", "schema_version": "2.1"}
+    }
+  }
+]

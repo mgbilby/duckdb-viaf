@@ -1,0 +1,40 @@
+# name: test/sql/viaf_id.test
+# description: test VIAF scalar validators, normalizers, URIs, and match keys
+# group: [viaf]
+
+require viaf
+
+query I
+SELECT viaf_valid('50566653');
+----
+true
+
+query I
+SELECT viaf_valid('https://viaf.org/viaf/50566653/rdf.xml');
+----
+true
+
+query I
+SELECT viaf_valid('050566653');
+----
+false
+
+query T
+SELECT viaf_normalize('http://www.viaf.org/viaf/50566653/#foo');
+----
+50566653
+
+query T
+SELECT viaf_normalize('not-an-id');
+----
+NULL
+
+query T
+SELECT viaf_uri('viaf:50566653');
+----
+https://viaf.org/viaf/50566653
+
+query T
+SELECT viaf_match_key('Dvořák, Antonín, 1841-1904');
+----
+dvorak antonin 1841 1904

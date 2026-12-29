@@ -1,0 +1,179 @@
+# name: test/sql/scholarly.test
+# description: test scholar_ids scalars and Crossref, DataCite, S2AG, OpenAlex, and OpenCitations readers
+# group: [viaf]
+
+require viaf
+
+# --- scholar_ids scalars ---
+
+query I
+SELECT doi_valid('https://doi.org/10.1000/XYZ123');
+----
+true
+
+query T
+SELECT doi_normalize('http://dx.doi.org/10.1000/XYZ123');
+----
+10.1000/xyz123
+
+query T
+SELECT doi_uri('doi:10.5281/ZENODO.123456');
+----
+https://doi.org/10.5281/zenodo.123456
+
+query I
+SELECT doi_valid('not-a-doi');
+----
+false
+
+query I
+SELECT oci_valid('oci:06101-06102');
+----
+true
+
+query I
+SELECT omid_valid('omid:br/06101');
+----
+true
+
+query I
+SELECT pmid_valid('https://pubmed.ncbi.nlm.nih.gov/12345678/');
+----
+true
+
+query T
+SELECT pmid_normalize('pmid:12345678');
+----
+12345678
+
+query T
+SELECT arxiv_normalize('https://arxiv.org/abs/2401.12345V2');
+----
+2401.12345v2
+
+query T
+SELECT arxiv_normalize('arxiv:hep-th/9901001.pdf');
+----
+hep-th/9901001
+
+query I
+SELECT issn_valid('2049-3630');
+----
+true
+
+query T
+SELECT issn_normalize('03178471');
+----
+0317-8471
+
+query I
+SELECT issn_valid('2049-3631');
+----
+false
+
+query I
+SELECT openalex_valid('https://openalex.org/W2741809807');
+----
+true
+
+query T
+SELECT openalex_normalize('https://api.openalex.org/works/w2741809807');
+----
+W2741809807
+
+query T
+SELECT openalex_abstract('{"world":[1],"Hello":[0]}');
+----
+Hello world
+
+# --- Crossref ---
+
+query TTTTTIIIITT
+SELECT doi, title, work_type, container_title, issn, published_year, author_count, reference_count, is_referenced_by_count, orcids, ror_ids
+FROM crossref_works('test/data/sample_crossref.jsonl')
+ORDER BY doi;
+----
+10.1000/abc456	Citation Graphs at Scale	proceedings-article	DH2026	NULL	2026	1	12	3	NULL	NULL
+10.1000/xyz123	Open Authority Crosswalks in Practice	journal-article	Journal of Library Data	2049-3630	2026	1	42	17	0000-0002-1825-0097	00pjdza24
+
+query I
+SELECT count(*) FROM crossref_works('test/data/sample_crossref.jsonl', max_records := 1);
+----
+1
+
+query TITTTTT
+SELECT doi, seq, given, family, orcid, affiliation, ror_id
+FROM crossref_authors('test/data/sample_crossref.jsonl')
+WHERE doi = '10.1000/xyz123';
+----
+10.1000/xyz123	1	Antonín	Dvořák	0000-0002-1825-0097	University of California	00pjdza24
+
+# --- DataCite ---
+
+query TTTITTITTT
+SELECT doi, title, resource_type, publication_year, publisher, state, creator_count, orcids, ror_ids, related_dois
+FROM datacite_records('test/data/sample_datacite.jsonl');
+----
+10.5281/zenodo.123456	Authority Alignment Dataset	Dataset	2026	Zenodo	findable	1	0000-0002-1825-0097	00pjdza24	10.1000/xyz123
+
+query TITTTTTT
+SELECT doi, seq, name, name_type, given, family, orcid, ror_id
+FROM datacite_creators('test/data/sample_datacite.jsonl');
+----
+10.5281/zenodo.123456	1	Dvořák, Antonín	Personal	Antonín	Dvořák	0000-0002-1825-0097	00pjdza24
+
+# --- Semantic Scholar (S2AG) ---
+
+query ITTTTTTIIIII
+SELECT corpus_id, paper_id, doi, pmid, arxiv_id, title, venue, year, citation_count, reference_count, influential_citation_count, is_open_access
+FROM s2ag_papers('test/data/sample_s2ag.jsonl');
+----
+987654	abcdef123456	10.1000/xyz123	12345678	2401.12345	Open Authority Crosswalks in Practice	Journal of Library Data	2026	17	42	5	true
+
+# --- OpenAlex ---
+
+query TTTTIIITTTTT
+SELECT openalex_id, doi, title, work_type, publication_year, cited_by_count, is_oa, primary_source, issn, orcids, ror_ids, abstract
+FROM openalex_works('test/data/sample_openalex.jsonl');
+----
+W2741809807	10.1000/xyz123	Open Authority Crosswalks in Practice	article	2026	17	true	Journal of Library Data	2049-3630	0000-0002-1825-0097	00pjdza24	Authority records link works cleanly.
+
+# --- OpenCitations ---
+
+query TTTTTTTII
+SELECT oci, citing, cited, citing_doi, cited_doi, creation, timespan, journal_sc, author_sc
+FROM opencitations_edges('test/data/sample_opencitations.csv')
+ORDER BY oci;
+----
+06101-06102	omid:br/06101 doi:10.1000/XYZ123	omid:br/06102 doi:10.1000/abc456	10.1000/xyz123	10.1000/abc456	2026-04-12	P1Y	false	true
+06103-06104	omid:br/06103 pmid:12345678	doi:10.5281/zenodo.123456	NULL	10.5281/zenodo.123456	2026-05-01	P0D	false	false
+
+# --- Lateral _json twins & cross-source DOI join ---
+
+query TI
+SELECT w.doi, w.published_year
+FROM (VALUES ('{"DOI":"10.1000/INLINE","title":["Inline"],"issued":{"date-parts":[[2025]]}}')) t(j),
+crossref_works_json(t.j) w;
+----
+10.1000/inline	2025
+
+query TT
+SELECT oa.openalex_id, oa.doi
+FROM (VALUES ('{"id":"https://openalex.org/W42","doi":"https://doi.org/10.1000/XYZ123"}')) t(j),
+openalex_works_json(t.j) oa;
+----
+W42	10.1000/xyz123
+
+query I
+SELECT count(*) FROM crossref_works_json(NULL);
+----
+0
+
+query TTTT
+SELECT cr.doi, oa.openalex_id, s2.pmid, oc.cited_doi
+FROM crossref_works('test/data/sample_crossref.jsonl') cr
+JOIN openalex_works('test/data/sample_openalex.jsonl') oa USING (doi)
+JOIN s2ag_papers('test/data/sample_s2ag.jsonl') s2 USING (doi)
+JOIN opencitations_edges('test/data/sample_opencitations.csv') oc ON oc.citing_doi = cr.doi;
+----
+10.1000/xyz123	W2741809807	12345678	10.1000/abc456

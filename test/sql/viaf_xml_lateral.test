@@ -1,0 +1,48 @@
+# name: test/sql/viaf_xml_lateral.test
+# description: test lateral _xml twins over VIAF cluster XML held in a column (including NULL schema check)
+# group: [viaf]
+
+require viaf
+
+statement ok
+CREATE TABLE raw_clusters AS
+SELECT '<VIAFCluster><viafID>50566653</viafID><nameType>Personal</nameType><mainHeadings><data><text>Dvořák, Antonín</text><sources><s>LC</s></sources></data></mainHeadings><sources><source nsid="n81033190">LC|n81033190</source></sources><titles><work><title>Symphony No. 9</title><sources><s>LC</s></sources></work></titles></VIAFCluster>' AS xml
+UNION ALL
+SELECT '<VIAFCluster><viafID>99999999</viafID><redirect><viafID>50566653</viafID></redirect></VIAFCluster>' AS xml;
+
+query TIII
+SELECT c.viaf_id, c.source_count, c.heading_count, c.work_count
+FROM raw_clusters r, viaf_clusters_xml(r.xml) c
+ORDER BY c.viaf_id;
+----
+50566653	1	1	1
+99999999	0	0	0
+
+query TTT
+SELECT h.viaf_id, h.heading, h.match_key
+FROM raw_clusters r, viaf_headings_xml(r.xml) h;
+----
+50566653	Dvořák, Antonín	dvorak antonin
+
+query TTT
+SELECT s.viaf_id, s.source_code, s.local_id
+FROM raw_clusters r, viaf_sources_xml(r.xml) s;
+----
+50566653	LC	n81033190
+
+query TTT
+SELECT w.viaf_id, w.title, w.sources
+FROM raw_clusters r, viaf_works_xml(r.xml) w;
+----
+50566653	Symphony No. 9	LC
+
+query TT
+SELECT x.old_viaf_id, x.new_viaf_id
+FROM raw_clusters r, viaf_redirects_xml(r.xml) x;
+----
+99999999	50566653
+
+query I
+SELECT count(*) FROM viaf_clusters_xml(NULL);
+----
+0

@@ -1,0 +1,12 @@
+/build/
+*.duckdb
+*.duckdb.wal
+*.duckdb_extension
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+.cache/
+.DS_Store
+compile_commands.json
