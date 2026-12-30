@@ -1,5 +1,6 @@
 # duckdb-viaf
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25807059.svg)](https://doi.org/10.5281/zenodo.25807059)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![GitHub Release](https://img.shields.io/github/v/release/mgbilby/duckdb-viaf)
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/mgbilby/duckdb-viaf/.github%2Fworkflows%2FMainDistributionPipeline.yml)
